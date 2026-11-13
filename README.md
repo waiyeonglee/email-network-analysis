@@ -1,94 +1,51 @@
-# Email Network Analysis: PageRank and Community Detection
+# Email Network Analysis
 
-This project analyzes the SNAP Email-Eu-core network to study which employees
-are prominent in recorded email communication and how communication groups
-relate to formal departments. The analysis is implemented in
-[`analysis.ipynb`](analysis.ipynb).
+This project uses PageRank and Louvain community detection to explore the
+SNAP Email-Eu-core network: 1,005 anonymized employees, 42 departments, and
+directed, unweighted email links. The analysis is in [`analysis.ipynb`](analysis.ipynb).
 
-## Dataset
+## Results
 
-Email-Eu-core represents 1,005 employees in a European research institution
-and includes department labels for 42 departments. A directed edge from `u`
-to `v` records that employee `u` sent at least one email to employee `v`;
-edges are unweighted. The notebook downloads the edge list and department
-labels from [SNAP](https://snap.stanford.edu/data/) into `data/` when they are
-not already present.
+- Without self-loops, PageRank and in-degree are strongly associated
+  ($\rho=0.9828$). Self-loops materially change rankings.
+- Louvain finds 27 communities (modularity 0.4022), with partial alignment to
+  departments (ARI 0.3177, NMI 0.5695).
+- The top 10 PageRank nodes have more cross-community and cross-department
+  links than the network-wide averages. This is descriptive and does not prove
+  brokerage.
 
-The original graph has 25,571 directed edges, including 642 self-loops. The
-main analysis removes self-loops, leaving 24,929 edges. PageRank is computed
-on the directed graph; Louvain community detection uses its undirected,
-loop-free projection.
+### Network and centrality
 
-## Methods
+![Email network with and without self-loops](plots/network_self_loop_comparison.png)
 
-- **PageRank:** ranks nodes on the directed graph with damping factor 0.85.
-  In-degree is used as a baseline, and PageRank results are compared across
-  graphs with and without self-loops.
-- **Louvain:** identifies communities on the undirected graph with resolution
-  1.0 and random seed 0. Community structure is summarized with modularity,
-  conductance, and community sizes. Adjusted Rand Index (ARI) and Normalized
-  Mutual Information (NMI) compare the detected communities with department
-  labels.
-- **Cross-boundary connectivity:** compares the share of each node's incident
-  edges that cross Louvain community and department boundaries, including
-  incoming and outgoing edges.
-- **Sensitivity checks:** vary the PageRank damping factor and Louvain
-  resolution and random seed.
+| PageRank vs. in-degree without self-loops | With self-loops |
+|:--:|:--:|
+| ![Without self-loops](plots/pagerank_vs_indegree_without_loops.png) | ![With self-loops](plots/pagerank_vs_indegree_with_loops.png) |
 
-## Main findings
+![Top 15 nodes by PageRank](plots/top_pagerank.png)
 
-- On the loop-free graph, the highest PageRank nodes are 160, 62, and 86.
-  PageRank and in-degree are strongly associated (Spearman's `rho = 0.9828`).
-- Self-loops materially affect the ranking: the PageRank score correlation
-  between graph versions is 0.872, 11 of the top 15 nodes overlap, and the
-  largest rank change is 706 places.
-- Louvain detects 27 communities with modularity 0.4022. Eight communities
-  contain 986 nodes in total; the other 19 are isolated singletons. Agreement
-  with departments is partial (ARI 0.3177, NMI 0.5695).
-- The top 10 PageRank nodes have mean cross-community and cross-department
-  edge fractions of 0.7052 and 0.8971, respectively, compared with 0.2866 and
-  0.5212 across all nodes. These are descriptive connectivity measures and do
-  not establish intentional brokerage.
-- PageRank rankings are stable across tested damping factors 0.75--0.95
-  (Spearman correlation above 0.998 against the baseline). Louvain assignments
-  vary more across tested resolutions and seeds (24--30 communities; ARI
-  0.4829--0.7038 against the baseline).
+### Communities
 
-Node IDs are anonymized. The graph records whether an email connection exists,
-not how many messages were exchanged or their content. Louvain ignores edge
-direction, and its community assignments are sensitive to parameter and seed
-choices. Findings describe this dataset and graph construction; they do not
-identify formal authority or prove brokerage behavior.
+| Community sizes | Community and department composition |
+|:--:|:--:|
+| ![Louvain community sizes](plots/community_sizes.png) | ![Community department heatmap](plots/community_department_heatmap.png) |
 
-## Setup and run
+## Run
 
-Python 3.12 or later is required; Python 3.14.1 is excluded by the project
-configuration. Run commands from the project root. Choose either setup path.
-
-### With `uv`
-
-Install [uv](https://docs.astral.sh/uv/), then sync the pinned environment:
+Requires Python 3.12 or later (except 3.14.1). From the project root, use
+either setup:
 
 ```sh
 uv sync
 uv run jupyter lab analysis.ipynb
 ```
 
-### With pip
-
-Install the pinned packages from `requirements.txt`:
+or
 
 ```sh
 python -m pip install -r requirements.txt
 jupyter lab analysis.ipynb
 ```
 
-Open the notebook in Jupyter Notebook or JupyterLab and run its cells from top
-to bottom. Figures are saved under `plots/`.
-
-## Project files
-
-- `analysis.ipynb` — data loading, analysis, sensitivity checks, and plots.
-- `requirements.txt`, `pyproject.toml`, `uv.lock` — dependency specifications.
-- `plots/` — figures generated by the notebook.
-- `data/` — downloaded SNAP edge list and department labels.
+The notebook downloads the SNAP edge list and department labels into `data/`
+if they are missing.
